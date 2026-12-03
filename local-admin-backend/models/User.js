@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      index: true,
     },
 
     password: {
@@ -35,23 +36,28 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Temporary password change status
     mustChangePassword: {
       type: Boolean,
       default: true,
     },
 
+    // Temporary password expiry date
     temporaryPasswordExpiresAt: {
       type: Date,
       default: null,
     },
 
+    // Account status
     accountStatus: {
       type: String,
       enum: ["active", "pending", "disabled"],
       default: "active",
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 const User = mongoose.model("User", userSchema);

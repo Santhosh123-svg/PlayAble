@@ -8,7 +8,12 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -23,6 +28,14 @@ const login = async (req, res) => {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
+      });
+    }
+
+    // Only Admin accounts can use this backend
+    if (user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin access only",
       });
     }
 
@@ -45,6 +58,7 @@ const login = async (req, res) => {
       });
     }
 
+    // Check temporary password expiry
     if (
       user.temporaryPasswordExpiresAt &&
       user.mustChangePassword &&
@@ -56,6 +70,11 @@ const login = async (req, res) => {
       });
     }
 
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is missing");
+    }
+
+    // Generate Admin JWT token
     const token = jwt.sign(
       {
         userId: user._id,
@@ -67,7 +86,7 @@ const login = async (req, res) => {
       }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Login successful",
       token,
@@ -83,7 +102,7 @@ const login = async (req, res) => {
   } catch (error) {
     console.error("Login Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Internal server error",
     });
@@ -96,7 +115,12 @@ const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !currentPassword ||
+      !newPassword
+    ) {
       return res.status(400).json({
         success: false,
         message: "Both passwords are required",
@@ -116,6 +140,14 @@ const changePassword = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "User not found or inactive",
+      });
+    }
+
+    // Only Admin can change password through this backend
+    if (user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin access only",
       });
     }
 
@@ -154,7 +186,7 @@ const changePassword = async (req, res) => {
 
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Password changed successfully",
     });
@@ -162,7 +194,7 @@ const changePassword = async (req, res) => {
   } catch (error) {
     console.error("Change Password Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Internal server error",
     });

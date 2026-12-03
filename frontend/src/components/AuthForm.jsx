@@ -21,31 +21,36 @@ function AuthForm() {
       let adminLogin = false;
       let adminData = null;
 
-      // First: Try Local Admin Backend
-      try {
-        const adminResponse = await fetch(
-          "http://127.0.0.1:5001/api/auth/login",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ email, password })
+      // First: Try deployed Admin Backend
+      const adminBaseURL = import.meta.env.VITE_ADMIN_API_BASE_URL;
+
+      if (adminBaseURL) {
+        try {
+          const adminResponse = await fetch(
+            `${adminBaseURL.replace(/\/$/, "")}/api/auth/login`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ email, password })
+            }
+          );
+
+          const result = await adminResponse.json();
+
+          if (
+            adminResponse.ok &&
+            result.success &&
+            result.user?.role === "admin" &&
+            result.token
+          ) {
+            adminLogin = true;
+            adminData = result;
           }
-        );
-
-        const result = await adminResponse.json();
-
-        if (
-          adminResponse.ok &&
-          result.success &&
-          result.user?.role === "admin"
-        ) {
-          adminLogin = true;
-          adminData = result;
+        } catch (adminError) {
+          console.error("Admin Backend unavailable:", adminError);
         }
-      } catch (adminError) {
-        console.log("Local Admin Backend unavailable:", adminError);
       }
 
       // Admin Login Success
@@ -63,15 +68,19 @@ function AuthForm() {
           JSON.stringify(adminData.user)
         );
 
-        console.log("Admin authenticated through Local Backend");
-
         navigate("/admin", { replace: true });
         return;
       }
 
-      // Otherwise: Try Public Backend for Student / Guardian
+      // Otherwise: Try Public Backend
+      const publicBaseURL = import.meta.env.VITE_API_BASE_URL;
+
+      if (!publicBaseURL) {
+        throw new Error("Public Backend URL is not configured.");
+      }
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/auth/login`,
+        `${publicBaseURL.replace(/\/$/, "")}/api/auth/login`,
         {
           method: "POST",
           headers: {
@@ -83,14 +92,8 @@ function AuthForm() {
 
       const data = await response.json();
 
-      console.log("Public login response:", {
-        success: data?.success,
-        role: data?.user?.role,
-        tokenReceived: Boolean(data?.token)
-      });
-
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Login failed");
+        throw new Error(data.message || "Login failed.");
       }
 
       if (!data.user || !data.token) {
@@ -99,10 +102,9 @@ function AuthForm() {
 
       const role = data.user.role;
 
-      // Admin must authenticate through Local Backend
       if (role === "admin") {
         throw new Error(
-          "Admin login failed. Please check Local Admin Backend."
+          "Admin login failed. Please check Admin Backend."
         );
       }
 
@@ -142,7 +144,6 @@ function AuthForm() {
   return (
     <div className="login-page">
       <div className="login-card">
-
         <h1 className="login-logo">PlayAble</h1>
 
         <p className="login-subtitle">
@@ -156,7 +157,6 @@ function AuthForm() {
         </p>
 
         <form className="login-form" onSubmit={handleLogin}>
-
           <label htmlFor="login-email">Email Address</label>
 
           <input
@@ -205,7 +205,6 @@ function AuthForm() {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
-
         </form>
       </div>
     </div>

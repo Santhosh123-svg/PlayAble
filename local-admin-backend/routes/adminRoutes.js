@@ -15,17 +15,16 @@ const {
   requirePasswordChanged,
 } = require("../middleware/roleMiddleware");
 
-const localOnly = require("../middleware/localOnlyMiddleware");
-
 const router = express.Router();
 
 // All routes require authenticated Admin
 router.use(protect);
-router.use(requireRole("admin"));
-router.use(requirePasswordChanged);
 
-// Admin account management is local-only
-router.use(localOnly);
+// Only Admin can access these routes
+router.use(requireRole("admin"));
+
+// Admin must change temporary password before continuing
+router.use(requirePasswordChanged);
 
 // Get Students available for Guardian linking
 router.get("/available-students", getAvailableStudents);

@@ -2,7 +2,7 @@
 const nodemailer = require("nodemailer");
 
 const escapeHtml = (value) => {
-  return String(value)
+  return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -11,26 +11,71 @@ const escapeHtml = (value) => {
 };
 
 const sendTemporaryPassword = async (email, name, password) => {
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS.replace(/\s/g, ""),
-    },
-  });
+  try {
+    // CHECK REQUIRED SMTP ENVIRONMENT VARIABLES
+    const requiredEnv = [
+      "SMTP_HOST",
+      "SMTP_PORT",
+      "SMTP_USER",
+      "SMTP_PASS",
+    ];
 
-  const safeName = escapeHtml(name);
-  const safeEmail = escapeHtml(email);
-  const safePassword = escapeHtml(password);
+    const missingEnv = requiredEnv.filter(
+      (key) => !process.env[key]
+    );
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM,
-    to: email,
-    subject: "Welcome to PlayAble! Your Account Details",
+    if (missingEnv.length > 0) {
+      throw new Error(
+        `Missing SMTP environment variables: ${missingEnv.join(", ")}`
+      );
+    }
 
-    text: `
+    if (!email || !name || !password) {
+      throw new Error(
+        "Email, name and temporary password are required"
+      );
+    }
+
+    const smtpPort = Number(process.env.SMTP_PORT);
+
+    if (!Number.isInteger(smtpPort) || smtpPort <= 0) {
+      throw new Error("Invalid SMTP_PORT configuration");
+    }
+
+    const smtpPassword = process.env.SMTP_PASS.replace(/\s/g, "");
+
+    // CREATE SMTP TRANSPORTER
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: smtpPort,
+      secure: smtpPort === 465,
+
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: smtpPassword,
+      },
+
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+
+      tls: {
+        minVersion: "TLSv1.2",
+      },
+    });
+
+    // ESCAPE HTML VALUES
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safePassword = escapeHtml(password);
+
+    // EMAIL CONTENT
+    const mailOptions = {
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: "Welcome to PlayAble! Your Account Details",
+
+      text: `
 Hello ${name},
 
 Welcome to PlayAble!
@@ -50,9 +95,9 @@ Please keep your login details private.
 
 Regards,
 PlayAble Team
-    `,
+      `,
 
-    html: `
+      html: `
 <!DOCTYPE html>
 <html>
 <head>
@@ -71,7 +116,6 @@ PlayAble Team
 
 <table width="100%" cellpadding="0" cellspacing="0"
   style="background-color:#f3f5f9;padding:35px 12px;">
-
   <tr>
     <td align="center">
 
@@ -211,7 +255,7 @@ PlayAble Team
           </td>
         </tr>
 
-        <!-- IMPORTANT -->
+        <!-- SECURITY INSTRUCTIONS -->
         <tr>
           <td style="padding:15px 28px;">
 
@@ -266,7 +310,7 @@ PlayAble Team
         <!-- FOOTER -->
         <tr>
           <td align="center" style="
-            padding:25px 25px;
+            padding:25px;
             background-color:#172554;
           ">
 
@@ -301,8 +345,19 @@ PlayAble Team
 
 </body>
 </html>
-    `,
-  });
+      `,
+    };
+
+    // SEND EMAIL
+    const info = await transporter.sendMail(mailOptions);
+
+    console.log("Temporary password email sent:", info.messageId);
+
+    return info;
+  } catch (error) {
+    console.error("Temporary Password Email Error:", error.message);
+    throw error;
+  }
 };
 
 module.exports = sendTemporaryPassword;

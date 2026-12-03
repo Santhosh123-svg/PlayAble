@@ -13,48 +13,72 @@ const adminRoutes = require("./routes/adminRoutes");
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+
+// Allowed frontend origins
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests without an Origin header
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      // Allow only approved frontend origins
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
+
+// Parse JSON requests
 app.use(express.json({ limit: "10kb" }));
 
+// Backend health check
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "PlayAble Local Admin Backend is Running!",
+    message: "PlayAble Admin Backend is Running!",
   });
 });
 
 // Admin authentication routes
 app.use("/api/auth", authRoutes);
 
-// Local-only Admin account management
+// Admin management routes
 app.use("/api/admin", adminRoutes);
 
-const startLocalAdminServer = async () => {
+// Start Admin server
+const startAdminServer = async () => {
   try {
     if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is missing in .env");
+      throw new Error("JWT_SECRET is missing");
     }
 
-    if (process.env.ADMIN_CREATION_ENABLED !== "true") {
-      throw new Error(
-        "Local Admin server is disabled. Check ADMIN_CREATION_ENABLED."
-      );
+    if (!process.env.FRONTEND_URL) {
+      throw new Error("FRONTEND_URL is missing");
     }
 
     await connectDB();
 
-    const PORT = process.env.LOCAL_ADMIN_PORT || 5001;
-    const HOST = "127.0.0.1";
+    const PORT = process.env.PORT || 5001;
 
-    app.listen(PORT, HOST, () => {
-      console.log(
-        `PlayAble Local Admin Backend running at http://${HOST}:${PORT}`
-      );
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`PlayAble Admin Backend running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Local Admin Server startup failed:", error.message);
+    console.error("Admin Server startup failed:", error.message);
     process.exit(1);
   }
 };
 
-startLocalAdminServer();
+startAdminServer();

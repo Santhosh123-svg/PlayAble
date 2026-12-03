@@ -1,13 +1,14 @@
+
 {
-  "name": "backend",
+  "name": "playable-local-admin-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "PlayAble Admin Backend",
+  "main": "localAdminServer.js",
   "scripts": {
-  "start": "node server.js",
-  "create-admin": "node scripts/createAdmin.js",
-  "local-admin": "node localAdminServer.js"
-},
+    "start": "node localAdminServer.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "local-admin": "node localAdminServer.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
