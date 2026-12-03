@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import ADMIN_API_BASE_URL from "../config/adminApi";
 
 function AuthForm() {
   const navigate = useNavigate();
@@ -22,35 +23,31 @@ function AuthForm() {
       let adminData = null;
 
       // First: Try deployed Admin Backend
-      const adminBaseURL = import.meta.env.VITE_ADMIN_API_BASE_URL;
-
-      if (adminBaseURL) {
-        try {
-          const adminResponse = await fetch(
-            `${adminBaseURL.replace(/\/$/, "")}/api/auth/login`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({ email, password })
-            }
-          );
-
-          const result = await adminResponse.json();
-
-          if (
-            adminResponse.ok &&
-            result.success &&
-            result.user?.role === "admin" &&
-            result.token
-          ) {
-            adminLogin = true;
-            adminData = result;
+      try {
+        const adminResponse = await fetch(
+          `${ADMIN_API_BASE_URL}/api/auth/login`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
           }
-        } catch (adminError) {
-          console.error("Admin Backend unavailable:", adminError);
+        );
+
+        const result = await adminResponse.json();
+
+        if (
+          adminResponse.ok &&
+          result.success &&
+          result.user?.role === "admin" &&
+          result.token
+        ) {
+          adminLogin = true;
+          adminData = result;
         }
+      } catch (adminError) {
+        console.error("Admin Backend unavailable:", adminError);
       }
 
       // Admin Login Success

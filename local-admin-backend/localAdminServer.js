@@ -70,7 +70,7 @@ const startAdminServer = async () => {
 
     await connectDB();
 
-    const PORT = process.env.PORT || 5001;
+    const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`PlayAble Admin Backend running on port ${PORT}`);

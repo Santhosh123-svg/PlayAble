@@ -1,8 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-const ADMIN_API = "http://127.0.0.1:5001";
+import ADMIN_API_BASE_URL from "../config/adminApi";
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -42,7 +41,7 @@ function AdminDashboard() {
   };
 
   const request = async (url, options = {}) => {
-    const response = await fetch(`${ADMIN_API}${url}`, {
+    const response = await fetch(`${ADMIN_API_BASE_URL}${url}`, {
       ...options,
       headers: {
         ...getHeaders(),
