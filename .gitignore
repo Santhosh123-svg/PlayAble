@@ -9,7 +9,11 @@ local-admin-backend/node_modules/
 .env
 .env.*
 !.env.example
+!frontend/.env.example
+!backend/.env.example
+!local-admin-backend/.env.example
 
+# Explicit environment files
 frontend/.env
 backend/.env
 local-admin-backend/.env
@@ -17,6 +21,7 @@ local-admin-backend/.env
 # Build files
 frontend/dist/
 backend/dist/
+local-admin-backend/dist/
 
 # Logs
 *.log
